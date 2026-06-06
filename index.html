@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ma Trận Quản Lý Công Việc</title>
+<style>
+  :root { --primary: #2c3e50; --bg: #f4f7f6; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); padding: 15px; color: #333; margin: 0; }
+  .container { max-width: 1200px; margin: auto; }
+  h2 { text-align: center; color: var(--primary); margin-bottom: 20px; font-size: 24px; font-weight: 700; }
+  
+  .input-section { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; flex-direction: column; gap: 12px; }
+  .input-section input, .input-section textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; font-family: inherit; }
+  .input-section button { padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: all 0.2s; }
+  .input-section button:hover { background: #1a252f; }
+
+  .matrix { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 768px) { .matrix { grid-template-columns: 1fr 1fr; } }
+
+  .quadrant { padding: 18px; border-radius: 12px; min-height: 280px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 12px; transition: all 0.2s; }
+  
+  #q1 { background: #fff5f5; border-top: 6px solid #e74c3c; } 
+  #q2 { background: #f0f7ff; border-top: 6px solid #3498db; } 
+  #q3 { background: #fff9f0; border-top: 6px solid #f39c12; } 
+  #q4 { background: #f2fbf4; border-top: 6px solid #2ecc71; } 
+  
+  .quadrant h3 { margin: 0 0 5px 0; font-size: 16px; text-align: center; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); font-weight: 700; }
+  
+  .task { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); border-left: 4px solid #bdc3c7; display: flex; flex-direction: column; gap: 10px; cursor: grab; }
+  .task:active { cursor: grabbing; }
+  .task.done { opacity: 0.55; background: #fcfcfc; }
+  .task.done h4, .task.done p { text-decoration: line-through; color: #95a5a6; }
+  
+  .task h4 { margin: 0; font-size: 16px; color: #2c3e50; }
+  .task p { margin: 0; font-size: 14px; color: #666; white-space: pre-wrap; line-height: 1.4; }
+  
+  .move-select { padding: 8px; font-size: 13px; border-radius: 6px; border: 1px solid #ddd; background: #fafafa; color: #555; width: 100%; outline: none; }
+  
+  .task-actions { display: flex; gap: 10px; }
+  .task-actions button { flex: 1; padding: 8px 5px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; transition: background 0.2s; }
+  .btn-done { background: #f0f3f4; color: #2c3e50; border: 1px solid #d5dbdb; }
+  .btn-done:hover { background: #e5e8e8; }
+  .btn-delete { background: #fce4e4; color: #c0392b; }
+  .btn-delete:hover { background: #f9d5d5; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>📋 Hệ Thống Điều Phối Công Việc</h2>
+  
+  <div class="input-section">
+    <input type="text" id="taskTitle" placeholder="Tên công việc (Ví dụ: Đăng bài tuyển dụng, Gọi lại khách cũ...)">
+    <textarea id="taskNote" rows="2" placeholder="Mô tả / Ghi chú chi tiết công việc tại đây..."></textarea>
+    <button onclick="addTask()">+ Giao Việc Mới</button>
+  </div>
+
+  <div class="matrix">
+    <div class="quadrant" id="q1" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3 style="color: #e74c3c;">🚨 LÀM NGAY (Gấp & Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q2" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3 style="color: #3498db;">📅 LÊN LỊCH (Không Gấp & Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q3" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3 style="color: #f39c12;">🤝 ỦY QUYỀN (Gấp & Ít Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q4" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h3 style="color: #2ecc71;">🗑️ KHI NÀO RẢNH THÌ LÀM (Ít Gấp & Ít Q.Trọng)</h3>
+    </div>
+  </div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem('github_eisenhower_matrix_tasks_v1')) || [];
+
+  function saveTasks() {
+    localStorage.setItem('github_eisenhower_matrix_tasks_v1', JSON.stringify(tasks));
+  }
+
+  function renderTasks() {
+    ['q1', 'q2', 'q3', 'q4'].forEach(id => {
+      const quad = document.getElementById(id);
+      const heading = quad.querySelector('h3').outerHTML;
+      quad.innerHTML = heading;
+    });
+
+    tasks.forEach(task => {
+      const taskEl = document.createElement('div');
+      taskEl.className = 'task ' + (task.done ? 'done' : '');
+      taskEl.id = task.id;
+      taskEl.draggable = true;
+      taskEl.ondragstart = drag;
+
+      taskEl.innerHTML = `
+        <h4>${task.title}</h4>
+        ${task.note ? `<p>${task.note}</p>` : ''}
+        
+        <select class="move-select" onchange="moveTask('${task.id}', this.value)">
+          <option value="q1" ${task.quadrant === 'q1' ? 'selected' : ''}>Chuyển đến: Làm Ngay 🚨</option>
+          <option value="q2" ${task.quadrant === 'q2' ? 'selected' : ''}>Chuyển đến: Lên Lịch 📅</option>
+          <option value="q3" ${task.quadrant === 'q3' ? 'selected' : ''}>Chuyển đến: Ủy Quyền 🤝</option>
+          <option value="q4" ${task.quadrant === 'q4' ? 'selected' : ''}>Chuyển đến: Khi rảnh thì làm 🗑️</option>
+        </select>
+
+        <div class="task-actions">
+          <button class="btn-done" onclick="toggleDone('${task.id}')">${task.done ? '↩️ Làm lại' : '✅ Đã Xong'}</button>
+          <button class="btn-delete" onclick="deleteTask('${task.id}')">Xóa</button>
+        </div>
+      `;
+      document.getElementById(task.quadrant).appendChild(taskEl);
+    });
+  }
+
+  function addTask() {
+    const title = document.getElementById('taskTitle').value;
+    const note = document.getElementById('taskNote').value;
+    
+    if (!title.trim()) {
+      alert('Vui lòng nhập tên công việc!');
+      return;
+    }
+    
+    tasks.push({
+      id: 'task_' + Date.now(),
+      title: title,
+      note: note,
+      quadrant: 'q1',
+      done: false
+    });
+    
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskNote').value = '';
+    saveTasks();
+    renderTasks();
+  }
+
+  function toggleDone(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) { task.done = !task.done; saveTasks(); renderTasks(); }
+  }
+
+  function deleteTask(id) {
+    if(confirm("Bạn muốn xóa hẳn công việc này?")) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks(); renderTasks();
+    }
+  }
+
+  function moveTask(id, newQuadrant) {
+    const task = tasks.find(t => t.id === id);
+    if (task) { task.quadrant = newQuadrant; saveTasks(); renderTasks(); }
+  }
+
+  function allowDrop(ev) { ev.preventDefault(); }
+  function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+  function drop(ev) {
+    ev.preventDefault();
+    const data = ev.dataTransfer.getData("text");
+    let target = ev.target;
+    while (!target.classList.contains('quadrant')) { target = target.parentElement; }
+    const task = tasks.find(t => t.id === data);
+    if (task) { task.quadrant = target.id; saveTasks(); renderTasks(); }
+  }
+
+  renderTasks();
+</script>
+</body>
+</html>
