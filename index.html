@@ -2,29 +2,222 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ma Trận Quản Lý Công Việc</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hệ Thống Điều Phối Công Việc</title>
 <style>
-  :root { --primary: #2c3e50; --bg: #f4f7f6; }
-  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); padding: 15px; color: #333; margin: 0; }
+  :root { 
+    --primary: #2c3e50; 
+    --bg: #f4f7f6;
+    --c-q1: #e74c3c;
+    --c-q2: #3498db;
+    --c-q3: #f39c12;
+    --c-q4: #2ecc71;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); padding: 12px; color: #333; margin: 0; }
   .container { max-width: 1200px; margin: auto; }
-  h2 { text-align: center; color: var(--primary); margin-bottom: 20px; font-size: 24px; font-weight: 700; }
   
-  .input-section { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; flex-direction: column; gap: 12px; }
-  .input-section input, .input-section textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; font-family: inherit; }
-  .input-section button { padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: all 0.2s; }
-  .input-section button:hover { background: #1a252f; }
+  h2 { text-align: center; color: var(--primary); margin: 10px 0 15px 0; font-size: 20px; font-weight: 700; }
+  
+  /* Khung nhập liệu kiểu Mobile Form */
+  .input-section { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .input-section input, .input-section textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; font-family: inherit; outline: none; transition: border 0.2s; }
+  .input-section input:focus, .input-section textarea:focus { border-color: var(--primary); }
+  .input-section button { padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
+  
+  /* Thanh chuyển TAB ĐẶC BIỆT CHO ĐIỆN THOẠI */
+  .tabs-container { display: flex; gap: 6px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .tabs-container::-webkit-scrollbar { display: none; }
+  .tab-btn { flex: 1; min-width: 85px; padding: 12px 5px; border: none; border-radius: 8px; font-weight: bold; font-size: 13px; text-align: center; background: #e0e4e6; color: #555; cursor: pointer; transition: all 0.2s; }
+  .tab-btn.active[data-target="q1"] { background: var(--c-q1); color: white; }
+  .tab-btn.active[data-target="q2"] { background: var(--c-q2); color: white; }
+  .tab-btn.active[data-target="q3"] { background: var(--c-q3); color: white; }
+  .tab-btn.active[data-target="q4"] { background: var(--c-q4); color: white; }
 
-  .matrix { display: grid; grid-template-columns: 1fr; gap: 20px; }
-  @media (min-width: 768px) { .matrix { grid-template-columns: 1fr 1fr; } }
+  /* Cấu trúc Ma trận ứng biến linh hoạt */
+  .matrix { display: grid; grid-template-columns: 1fr; gap: 15px; }
+  .quadrant { padding: 15px; border-radius: 12px; min-height: 250px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 12px; }
+  
+  #q1 { background: #fff5f5; border-top: 5px solid var(--c-q1); } 
+  #q2 { background: #f0f7ff; border-top: 5px solid var(--c-q2); } 
+  #q3 { background: #fff9f0; border-top: 5px solid var(--c-q3); } 
+  #q4 { background: #f2fbf4; border-top: 5px solid var(--c-q4); } 
+  
+  .quadrant h3 { margin: 0 0 5px 0; font-size: 15px; text-align: center; padding-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,0.06); font-weight: 700; }
+  
+  /* Responsive ẩn hiện Tab trên mobile và hiện full trên Máy tính */
+  @media (max-width: 767px) {
+    .quadrant { display: none; }
+    .quadrant.active { display: flex; }
+  }
+  @media (min-width: 768px) {
+    .tabs-container { display: none; }
+    .matrix { grid-template-columns: 1fr 1fr; }
+    .quadrant { display: flex !important; }
+    h2 { font-size: 24px; }
+  }
+  
+  /* Thẻ công việc kiểu Mobile Card */
+  .task { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid #bdc3c7; display: flex; flex-direction: column; gap: 10px; }
+  .task.done { opacity: 0.5; background: #fafafa; }
+  .task.done h4, .task.done p { text-decoration: line-through; color: #95a5a6; }
+  
+  .task h4 { margin: 0; font-size: 16px; color: #2c3e50; font-weight: 600; word-break: break-word; }
+  .task p { margin: 0; font-size: 14px; color: #666; white-space: pre-wrap; line-height: 1.4; word-break: break-word; }
+  
+  /* Khung chọn chuyển vùng to, dễ bấm bằng tay */
+  .move-select { padding: 10px; font-size: 14px; border-radius: 8px; border: 1px solid #ddd; background: #f8f9fa; color: #444; width: 100%; outline: none; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%23555' d='M0 0l5 5 5-5z'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; }
+  
+  /* Nút thao tác kích thước chuẩn Mobile Touch target */
+  .task-actions { display: flex; gap: 8px; }
+  .task-actions button { flex: 1; padding: 12px 5px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; }
+  .btn-done { background: #f0f3f4; color: #2c3e50; border: 1px solid #d5dbdb; }
+  .btn-delete { background: #fce4e4; color: #c0392b; }
+</style>
+</head>
+<body>
 
-  .quadrant { padding: 18px; border-radius: 12px; min-height: 280px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 12px; transition: all 0.2s; }
+<div class="container">
+  <h2>📋 Hệ Thống Điều Phối Công Việc</h2>
   
-  #q1 { background: #fff5f5; border-top: 6px solid #e74c3c; } 
-  #q2 { background: #f0f7ff; border-top: 6px solid #3498db; } 
-  #q3 { background: #fff9f0; border-top: 6px solid #f39c12; } 
-  #q4 { background: #f2fbf4; border-top: 6px solid #2ecc71; } 
-  
+  <div class="input-section">
+    <input type="text" id="taskTitle" placeholder="Tên công việc (Ví dụ: Đăng bài tuyển dụng...)">
+    <textarea id="taskNote" rows="2" placeholder="Ghi chú chi tiết (Số điện thoại, yêu cầu... )"></textarea>
+    <button onclick="addTask()">+ Giao Việc Mới</button>
+  </div>
+
+  <div class="tabs-container">
+    <button class="tab-btn active" data-target="q1" onclick="switchTab('q1')">🚨 Làm Ngay</button>
+    <button class="tab-btn" data-target="q2" onclick="switchTab('q2')">📅 Lên Lịch</button>
+    <button class="tab-btn" data-target="q3" onclick="switchTab('q3')">🤝 Ủy Quyền</button>
+    <button class="tab-btn" data-target="q4" onclick="switchTab('q4')">🗑️ Khi Rảnh</button>
+  </div>
+
+  <div class="matrix">
+    <div class="quadrant active" id="q1">
+      <h3 style="color: var(--c-q1);">🚨 LÀM NGAY (Gấp & Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q2">
+      <h3 style="color: var(--c-q2);">📅 LÊN LỊCH (Không Gấp & Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q3">
+      <h3 style="color: var(--c-q3);">🤝 ỦY QUYỀN (Gấp & Ít Quan trọng)</h3>
+    </div>
+    <div class="quadrant" id="q4">
+      <h3 style="color: var(--c-q4);">🗑️ KHI NÀO RẢNH THÌ LÀM</h3>
+    </div>
+  </div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem('github_eisenhower_mobile_v2')) || [];
+  let currentActiveTab = 'q1';
+
+  function saveTasks() {
+    localStorage.setItem('github_eisenhower_mobile_v2', JSON.stringify(tasks));
+  }
+
+  // Hàm bấm chuyển đổi qua lại giữa các ô trên điện thoại
+  function switchTab(quadId) {
+    currentActiveTab = quadId;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.quadrant').forEach(q => q.classList.remove('active'));
+    
+    const activeBtn = document.querySelector(`.tab-btn[data-target="${quadId}"]`);
+    const activeQuad = document.getElementById(quadId);
+    
+    if(activeBtn) activeBtn.classList.add('active');
+    if(activeQuad) activeQuad.classList.add('active');
+  }
+
+  function renderTasks() {
+    ['q1', 'q2', 'q3', 'q4'].forEach(id => {
+      const quad = document.getElementById(id);
+      const heading = quad.querySelector('h3').outerHTML;
+      quad.innerHTML = heading;
+    });
+
+    tasks.forEach(task => {
+      const taskEl = document.createElement('div');
+      taskEl.className = 'task ' + (task.done ? 'done' : '');
+
+      taskEl.innerHTML = `
+        <h4>${task.title}</h4>
+        ${task.note ? `<p>${task.note}</p>` : ''}
+        
+        <select class="move-select" onchange="moveTask('${task.id}', this.value)">
+          <option value="q1" ${task.quadrant === 'q1' ? 'selected' : ''}>📍 Vùng: Làm Ngay 🚨</option>
+          <option value="q2" ${task.quadrant === 'q2' ? 'selected' : ''}>📍 Vùng: Lên Lịch 📅</option>
+          <option value="q3" ${task.quadrant === 'q3' ? 'selected' : ''}>📍 Vùng: Ủy Quyền 🤝</option>
+          <option value="q4" ${task.quadrant === 'q4' ? 'selected' : ''}>📍 Vùng: Khi rảnh 🗑️</option>
+        </select>
+
+        <div class="task-actions">
+          <button class="btn-done" onclick="toggleDone('${task.id}')">${task.done ? '↩️ Làm lại' : '✅ Đã Xong'}</button>
+          <button class="btn-delete" onclick="deleteTask('${task.id}')">Xóa</button>
+        </div>
+      `;
+      document.getElementById(task.quadrant).appendChild(taskEl);
+    });
+    
+    // Giữ đúng tab đang xem sau khi render lại dữ liệu trên mobile
+    if (window.innerWidth < 768) {
+      switchTab(currentActiveTab);
+    }
+  }
+
+  function addTask() {
+    const title = document.getElementById('taskTitle').value;
+    const note = document.getElementById('taskNote').value;
+    
+    if (!title.trim()) {
+      alert('Vui lòng nhập tên công việc!');
+      return;
+    }
+    
+    tasks.push({
+      id: 't_' + Date.now(),
+      title: title,
+      note: note,
+      quadrant: window.innerWidth < 768 ? currentActiveTab : 'q1', // Thả ngay vào tab đang xem trên mobile
+      done: false
+    });
+    
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskNote').value = '';
+    saveTasks();
+    renderTasks();
+  }
+
+  function toggleDone(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) { task.done = !task.done; saveTasks(); renderTasks(); }
+  }
+
+  function deleteTask(id) {
+    if(confirm("Bạn muốn xóa công việc này?")) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks(); renderTasks();
+    }
+  }
+
+  function moveTask(id, newQuadrant) {
+    const task = tasks.find(t => t.id === id);
+    if (task) { 
+      task.quadrant = newQuadrant; 
+      saveTasks(); 
+      if (window.innerWidth < 768) {
+        currentActiveTab = newQuadrant; // Tự chuyển tab theo công việc vừa chuyển đi trên mobile
+      }
+      renderTasks(); 
+    }
+  }
+
+  // Khởi động hệ thống
+  renderTasks();
+</script>
+</body>
+</html>
   .quadrant h3 { margin: 0 0 5px 0; font-size: 16px; text-align: center; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,0.06); font-weight: 700; }
   
   .task { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); border-left: 4px solid #bdc3c7; display: flex; flex-direction: column; gap: 10px; cursor: grab; }
